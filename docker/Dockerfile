@@ -49,7 +49,7 @@ COPY --parents package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json patche
 
 # ffmpeg-static's install script downloads a binary only development uses;
 # the image runs Alpine's ffmpeg.
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+RUN --mount=type=cache,id=s/d0d50a12-3c21-44fa-bd76-71c985dbb553-/root/.local/share/pnpm/store,target=/root/.local/share/pnpm/store \
   SKIP_PARSER_API_INSTALL=1 pnpm install --frozen-lockfile --allow-build '!ffmpeg-static'
 
 ##############################
@@ -66,18 +66,18 @@ COPY --from=deps /app/node_modules ./node_modules
 
 COPY . .
 
-RUN --mount=type=cache,target=/root/.local/share/uv/python \
+RUN --mount=type=cache,id=s/d0d50a12-3c21-44fa-bd76-71c985dbb553-/root/.local/share/uv/python,target=/root/.local/share/uv/python \
   UV_PYTHON_DOWNLOADS=1 uv python install
 
 # Only the root node_modules comes over from the deps stage, and the repo copy
 # leaves out every other node_modules: this install recreates the nested ones
 # under packages/* and apps/* from the store.
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+RUN --mount=type=cache,id=s/d0d50a12-3c21-44fa-bd76-71c985dbb553-/root/.local/share/pnpm/store,target=/root/.local/share/pnpm/store \
   pnpm install --frozen-lockfile --ignore-scripts --child-concurrency=1
 
 # The yt-dlp group is the release the image runs as /app/bin/yt-dlp, on this same Python.
-RUN --mount=type=cache,target=/root/.cache/uv \
-  --mount=type=cache,target=/root/.local/share/uv/python \
+RUN --mount=type=cache,id=s/d0d50a12-3c21-44fa-bd76-71c985dbb553-/root/.cache/uv,target=/root/.cache/uv \
+  --mount=type=cache,id=s/d0d50a12-3c21-44fa-bd76-71c985dbb553-/root/.local/share/uv/python,target=/root/.local/share/uv/python \
   UV_PYTHON_DOWNLOADS=0 uv sync --project /app/apps/parser-api --locked --group yt-dlp && \
   # The test suites the parser's packages ship load at no point (Cryptodome's is SelfTest).
   find /app/apps/parser-api/.venv/lib -type d \( -path '*/site-packages/*/tests' \
