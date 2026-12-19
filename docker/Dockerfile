@@ -22,8 +22,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ##############################
 FROM base AS builder-base
 
-RUN --mount=type=bind,source=package.json,target=/tmp/package.json \
-  npm install -g "$(node -p "require('/tmp/package.json').packageManager")"
+COPY package.json /tmp/package.json
+RUN npm install -g "$(node -p "require('/tmp/package.json').packageManager")"
 
 # The store lives on a cache mount, so pnpm cannot hard link from it into /app.
 # Named explicitly, pnpm copies from it instead of starting a second store
@@ -326,7 +326,7 @@ COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/norish-entrypoint
 
 EXPOSE 3000
 
-VOLUME ["/app/uploads"]
+# Railway mounts its own volume at /app/uploads and rejects VOLUME.
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
   CMD node -e "require('http').get('http://localhost:3000' + (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/api/v1/health/live', r => process.exit(r.statusCode===200?0:1))" || exit 1
